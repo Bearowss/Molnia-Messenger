@@ -103,6 +103,113 @@ button,input{font:inherit;color:inherit}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
+<style>
+:root{--acc:#ffd21f;--acc-ink:#14202b;--out:#ffd21f;--in:rgba(255,255,255,.8);--sel:#ffd21f;--glass:rgba(255,255,255,.52);--glass2:rgba(255,255,255,.34);--fld:rgba(255,255,255,.6);--line:rgba(110,135,170,.25);--g1:#fff6d6;--g2:#ffe9d0;--b1:#ffd21f;--b2:#ff9f5a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--in:rgba(62,55,40,.8);--glass:rgba(26,21,12,.58);--glass2:rgba(255,255,255,.05);--fld:rgba(255,255,255,.09);--line:rgba(160,185,220,.16);--g1:#14110a;--g2:#1c140a;--b1:#b8890a;--b2:#a8450f;--out:#e8bb10}}
+:root[data-theme="dark"]{--in:rgba(62,55,40,.8);--glass:rgba(26,21,12,.58);--glass2:rgba(255,255,255,.05);--fld:rgba(255,255,255,.09);--line:rgba(160,185,220,.16);--g1:#14110a;--g2:#1c140a;--b1:#b8890a;--b2:#a8450f;--out:#e8bb10}
+body{background:linear-gradient(135deg,var(--g1),var(--g2));background-attachment:fixed}
+body::before,body::after{content:"";position:fixed;width:46vmax;height:46vmax;border-radius:50%;filter:blur(80px);opacity:.55;z-index:-1;animation:drift 22s ease-in-out infinite alternate;pointer-events:none}
+body::before{background:var(--b1);top:-16vmax;left:-10vmax}
+body::after{background:var(--b2);bottom:-18vmax;right:-12vmax;animation-delay:-9s}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.18)}}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.98)}}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.94)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(26px)}}
+.app{background:var(--glass);-webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%);border:1px solid rgba(255,255,255,.3);border-radius:26px;height:calc(100% - 28px);margin:14px auto;max-width:1180px;grid-template-columns:350px 1fr;overflow:hidden;box-shadow:0 24px 70px rgba(20,40,90,.25);animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.login{background:rgba(120,145,185,.22);-webkit-backdrop-filter:blur(40px);backdrop-filter:blur(40px)}
+.login form{background:var(--glass);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);border:1px solid rgba(255,255,255,.35);box-shadow:0 20px 60px rgba(20,40,90,.25);animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.login button,.seg button[aria-pressed="true"]{color:var(--acc-ink)}
+.logo{background:#ffd21f}.logo svg{fill:#14202b}
+.side,.main{background:none}
+.brand,.head,.form,.tabs,.replybar{background:var(--glass2);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.search{padding:10px 14px}
+.search input,.form input,.settings input,.login input,.btn,.seg button{background:var(--fld);border-color:transparent;transition:box-shadow .2s,background .2s}
+.search input:focus,.form input:focus,.settings input:focus,.login input:focus{outline:0;box-shadow:0 0 0 2px var(--acc)}
+.list{padding:6px 0}
+.chat{width:calc(100% - 16px);margin:2px 8px;padding:10px 12px;border:0;border-radius:16px;transition:background .2s,transform .15s;animation:fadeUp .4s both}
+.chat:nth-child(2){animation-delay:.04s}.chat:nth-child(3){animation-delay:.08s}.chat:nth-child(4){animation-delay:.12s}.chat:nth-child(n+5){animation-delay:.16s}
+.chat:hover{background:var(--fld)}.chat:active{transform:scale(.98)}
+.chat[aria-current="true"]{background:var(--acc);color:var(--acc-ink)}
+.chat[aria-current="true"] .meta p,.chat[aria-current="true"] .meta .t span{color:rgba(20,32,43,.72)}
+.chat[aria-current="true"] .badge{background:var(--acc-ink);color:var(--acc)}
+.ava,.pic,.pic.big{border-radius:50%}.ava{width:50px;height:50px}.pic{background-color:var(--acc);color:var(--acc-ink)}
+.badge{background:var(--acc);color:var(--acc-ink);min-width:20px;text-align:center}
+.tab{transition:color .2s}.tab[aria-selected="true"]{color:var(--ink);box-shadow:inset 0 3px 0 var(--acc)}
+button{transition:transform .15s,background .2s,color .2s}button:active{transform:scale(.95)}
+.msgs{background-color:transparent}
+.m{border-radius:18px;border-bottom-left-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.1);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.m.me{background:var(--out);color:var(--acc-ink);border-bottom-right-radius:6px}
+.m.me.last{border-bottom-right-radius:6px}
+.msgs>.m:last-child{animation:pop .32s cubic-bezier(.2,.9,.3,1.25) both}
+.m.me.last::after{background:var(--out)}.m.last::after{background:var(--in)}
+.m .q{border-left-color:var(--acc)}.m.me .q{border-left-color:var(--acc-ink);background:rgba(20,32,43,.1)}
+.tick{color:#1a7f5a}
+.day{background:rgba(30,45,60,.32);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.send{background:var(--acc);color:var(--acc-ink);box-shadow:0 4px 14px rgba(255,190,20,.55)}
+.app[data-view="chat"] .main{animation:slideIn .3s cubic-bezier(.2,.8,.2,1)}
+.hcalls{margin-left:auto;display:flex;gap:6px}
+.ic{width:40px;height:40px;border-radius:50%;border:0;background:var(--fld);display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.ic:hover{background:var(--acc);color:var(--acc-ink)}
+.ic svg,.cb svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.call{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:1fr auto;justify-items:center;background:radial-gradient(circle at 30% 20%,#d99a00,#2a1f08 70%);color:#fff;opacity:0;pointer-events:none;transform:scale(1.05);transition:opacity .3s,transform .3s}
+.call.show{opacity:1;pointer-events:auto;transform:none}
+#rv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}
+.call.vid.live #rv{opacity:1}
+#lv{position:absolute;right:16px;top:calc(16px + env(safe-area-inset-top,0px));width:104px;height:140px;object-fit:cover;border-radius:16px;background:rgba(0,0,0,.35);z-index:2;display:none;transform:scaleX(-1)}
+.call.vid #lv{display:block}
+.cbox{position:relative;z-index:1;align-self:center;text-align:center;transition:transform .4s}
+.call.vid.live .cbox{align-self:start;margin-top:36px;transform:scale(.75)}
+.cav{width:132px;height:132px;font-size:48px;margin:0 auto 20px;position:relative}
+.cav::before,.cav::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid rgba(255,255,255,.55);animation:ring 1.8s ease-out infinite}
+.cav::after{animation-delay:.9s}.call.live .cav::before,.call.live .cav::after{animation:none;opacity:0}
+@keyframes ring{from{transform:scale(.9);opacity:.8}to{transform:scale(1.55);opacity:0}}
+.cn{font-size:26px;font-weight:700}.cs{opacity:.8;margin-top:4px}
+.cbtn{display:flex;gap:18px;z-index:1;padding-bottom:calc(36px + env(safe-area-inset-bottom,0px))}
+.cb{width:64px;height:64px;border-radius:50%;border:0;background:rgba(255,255,255,.2);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;display:grid;place-items:center;cursor:pointer}
+.cb.off{background:#fff;color:#2a1f08}.cb.red{background:#ff3b30}.cb.green{background:#34c759}.cb.red svg{transform:rotate(135deg)}
+@media (max-width:720px){.app{height:100%;margin:0;border-radius:0;border:0;grid-template-columns:1fr}}
+</style>
+<style>
+.tabs{border:1px solid rgba(255,255,255,.35);border-radius:30px;margin:8px 14px calc(14px + env(safe-area-inset-bottom,0px));padding:5px;position:relative;box-shadow:0 10px 28px rgba(20,40,90,.2)}
+.tabs::before{content:"";position:absolute;top:5px;bottom:5px;left:5px;width:calc((100% - 10px)/2);border-radius:25px;background:var(--acc);box-shadow:0 4px 14px rgba(255,190,20,.45);transition:transform .38s cubic-bezier(.3,1.35,.5,1)}
+.tabs[data-t="settings"]::before{transform:translateX(100%)}
+.tab{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 0;border-radius:25px;font-size:14px;font-weight:600;transition:color .25s}
+.tab svg{transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+.tab[aria-selected="true"]{color:var(--acc-ink);box-shadow:none}.tab[aria-selected="true"] svg{transform:scale(1.15)}
+.settings{gap:14px;padding:14px 12px}
+.grp{display:grid;gap:12px;padding:14px;border-radius:20px;background:var(--glass2);border:1px solid var(--line);animation:fadeUp .4s both}
+.grp h3{margin:0;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.settings .row{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--ink);font-size:15px}
+.settings .sw{appearance:none;-webkit-appearance:none;width:48px;height:29px;padding:0;border:0;border-radius:15px;background:var(--fld);position:relative;cursor:pointer;flex:none;transition:background .25s}
+.settings .sw::after{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .28s cubic-bezier(.3,1.4,.5,1)}
+.settings .sw:checked{background:var(--acc)}.settings .sw:checked::after{transform:translateX(19px)}
+.dots{display:flex;gap:12px}.dots button{width:36px;height:36px;border-radius:50%;border:0;cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
+.dots button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--glass),0 0 0 5px var(--ink);transform:scale(1.05)}
+.hint{text-align:center;color:var(--mute);font-size:12px;margin:2px 0 6px}
+.m{font-size:var(--fs,16px)}
+:root[data-anim="off"] *,:root[data-anim="off"] *::before,:root[data-anim="off"] *::after{animation:none!important;transition:none!important}
+:root[data-ticks="off"] .tick{display:none}
+</style>
+<style>
+html,body{overflow-x:hidden;max-width:100%}
+.app{grid-template-columns:350px minmax(0,1fr)}
+.side,.main,.list,.settings,.meta{min-width:0}
+.chat{min-width:0;overflow:hidden}
+.chat .meta{flex:1;min-width:0}
+.chat .t b,.chat .t p{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat .t p{flex:1}.chat .t span{flex:none}
+.m{overflow-wrap:anywhere;word-break:break-word}
+@media (max-width:720px){.app{grid-template-columns:minmax(0,1fr)}}
+</style>
+<style>
+.app{grid-template-columns:350px minmax(0,1fr)}
+.side,.main,.list,.chat,.meta{min-width:0}
+.meta{overflow:hidden}
+.meta p,.meta b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.m{overflow-wrap:anywhere;word-break:break-word}
+@media (max-width:720px){.app{grid-template-columns:minmax(0,1fr)}}
+</style>
 </head>
 <body>
 
@@ -110,14 +217,13 @@ button,input{font:inherit;color:inherit}
   <form id="loginForm">
     <div class="logo"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
     <h1>Molnia Messenger</h1>
-    <p>Введите номер телефона — аккаунт будет привязан к нему.</p>
-    <input id="phoneIn" type="tel" placeholder="+7 900 123-45-67" required autocomplete="tel">
-    <div id="codeRow" class="hide" style="display:grid;gap:14px">
-      <input id="codeIn" inputmode="numeric" maxlength="6" placeholder="Код из SMS" autocomplete="one-time-code">
-      <input id="nameIn" maxlength="24" placeholder="Ваше имя (для нового аккаунта)" autocomplete="nickname">
-    </div>
+    <p id="loginHint">Войдите по ID и паролю или создайте аккаунт.</p>
+    <div id="regRow" class="hide"><input id="nameIn" maxlength="24" placeholder="Ваше имя или ник" autocomplete="nickname"></div>
+    <div id="idRow"><input id="idIn" inputmode="numeric" maxlength="12" placeholder="Ваш ID (цифры)" autocomplete="username"></div>
+    <input id="passIn" type="password" placeholder="Пароль (минимум 6 символов)" required autocomplete="current-password">
     <p id="loginMsg" role="status"></p>
-    <button id="loginBtn">Получить код</button>
+    <button id="loginBtn">Войти</button>
+    <p style="font-size:13px"><a href="#" id="modeBtn">Нет аккаунта? Создать</a> · <a href="install.html">Как установить</a></p>
   </form>
 </div>
 
@@ -129,50 +235,41 @@ button,input{font:inherit;color:inherit}
       <button type="button" class="btn" id="addF" style="margin-left:auto;padding:4px 12px" aria-label="Добавить друга">＋</button>
       <div class="pic sm" id="brandPic" style="margin-left:8px" role="button" tabindex="0" aria-label="Профиль"></div>
     </div>
-    <div class="search" id="searchBox"><input id="search" type="search" placeholder="Поиск" aria-label="Поиск по чатам"></div>
+    <div class="search" id="searchBox"><input id="search" data-ip="search" type="search" placeholder="Поиск" aria-label="Поиск по чатам"></div>
     <div class="list" id="list"></div>
     <div class="settings hide" id="settings">
-      <h2>Настройки</h2>
-      <div class="avrow">
-        <div class="pic big" id="setPic"></div>
-        <div class="btns">
-          <button type="button" class="btn" id="avPick">Выбрать фото</button>
-          <input type="file" id="avFile" accept="image/*" class="hide">
-          <button type="button" class="btn" id="avDel">Удалить фото</button>
-        </div>
-      </div>
-      <label>Ваше имя<input id="setName" maxlength="24" autocomplete="nickname"></label>
-      <div class="lbl">Тема
-        <div class="seg">
-          <button type="button" data-theme="auto">Авто</button>
-          <button type="button" data-theme="light">Светлая</button>
-          <button type="button" data-theme="dark">Тёмная</button>
-        </div>
-      </div>
-      <button type="button" class="danger" id="clearAll">Очистить историю сообщений</button>
-      <button type="button" class="btn" id="logout">Выйти из аккаунта</button>
-    </div>
-    <nav class="tabs" aria-label="Основное меню">
-      <button class="tab" id="tabChats" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/></svg>Чаты</button>
-      <button class="tab" id="tabSet" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Настройки</button>
-    </nav>
+<h2 data-i="set_title">Настройки</h2>
+<div class="grp"><h3 data-i="g_profile">Профиль</h3><div class="avrow"><div class="pic big" id="setPic"></div><div class="btns"><button type="button" class="btn" id="avPick" data-i="pick">Выбрать фото</button><input type="file" id="avFile" accept="image/*" class="hide"><button type="button" class="btn" id="avDel" data-i="delph">Удалить фото</button></div></div><label><span data-i="your_name">Ваше имя</span><input id="setName" maxlength="24" autocomplete="nickname"></label><div class="row"><span>Ваш ID</span><span><b id="setId"></b> <button type="button" class="btn" id="copyId">Копировать</button></span></div></div>
+<div class="grp"><h3 data-i="g_look">Оформление и темы</h3><div class="lbl"><span data-i="theme">Тема</span><div class="seg"><button type="button" data-theme="auto" data-i="auto">Авто</button><button type="button" data-theme="light" data-i="light">Светлая</button><button type="button" data-theme="dark" data-i="dark">Тёмная</button></div></div><div class="lbl"><span data-i="accent">Цвет акцента</span><div class="dots" data-sk="accent"><button type="button" data-v="yellow" style="background:#ffd21f" aria-label="yellow"></button><button type="button" data-v="blue" style="background:#3390ec" aria-label="blue"></button><button type="button" data-v="green" style="background:#34c759" aria-label="green"></button><button type="button" data-v="pink" style="background:#ff5fa2" aria-label="pink"></button><button type="button" data-v="violet" style="background:#8b6cf0" aria-label="violet"></button></div></div><div class="lbl"><span data-i="text_size">Размер текста</span><div class="seg" data-sk="fs"><button type="button" data-v="s" data-i="small">Мелкий</button><button type="button" data-v="m" data-i="medium">Средний</button><button type="button" data-v="l" data-i="large">Крупный</button></div></div><label class="row"><span data-i="anim">Анимации</span><input type="checkbox" class="sw" data-k="anim"></label></div>
+<div class="grp"><h3 data-i="g_notif">Уведомления и звуки</h3><label class="row"><span data-i="n_notif">Уведомления</span><input type="checkbox" class="sw" data-k="notif"></label><label class="row"><span data-i="n_sound">Звук сообщений</span><input type="checkbox" class="sw" data-k="sound"></label><label class="row"><span data-i="n_vib">Вибрация</span><input type="checkbox" class="sw" data-k="vib"></label><label class="row"><span data-i="n_prev">Текст в уведомлениях</span><input type="checkbox" class="sw" data-k="prev"></label></div>
+<div class="grp"><h3 data-i="g_priv">Конфиденциальность</h3><label class="row"><span data-i="p_phone">Скрывать номер в чатах</span><input type="checkbox" class="sw" data-k="hidePhone"></label><label class="row"><span data-i="p_ticks">Показывать галочки</span><input type="checkbox" class="sw" data-k="ticks"></label></div>
+<div class="grp"><h3 data-i="g_lang">Язык</h3><div class="seg" data-sk="lang"><button type="button" data-v="ru" data-i="lru">Русский</button><button type="button" data-v="en" data-i="len">English</button></div></div>
+<div class="grp"><h3 data-i="g_data">Данные и аккаунт</h3><button type="button" class="danger" id="clearAll" data-i="clear">Очистить историю сообщений</button><button type="button" class="btn" id="logout" data-i="logout">Выйти из аккаунта</button></div>
+<p class="hint">Molnia Messenger 3.1</p>
+</div>
+<nav class="tabs" id="tabs" data-t="chats" aria-label="Основное меню">
+<button class="tab" id="tabChats" aria-selected="true"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/></svg><span data-i="tab_chats">Чаты</span></button>
+<button class="tab" id="tabSet" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span data-i="tab_set">Настройки</span></button>
+</nav>
   </aside>
   <section class="main">
     <div class="head">
       <button class="back" id="back" aria-label="Назад к чатам">‹</button>
       <div class="ava" id="hAva"></div>
       <div><div class="n" id="hName"></div><div class="s" id="hSub"></div></div>
+      <div class="hcalls"><button type="button" class="ic" id="callA" aria-label="Аудиозвонок"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button><button type="button" class="ic" id="callV" aria-label="Видеозвонок"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 6-3v10l-6-3z"/></svg></button></div>
     </div>
     <div class="msgs" id="msgs" aria-live="polite"></div>
     <div class="typing" id="typing"></div>
     <div class="replybar hide" id="replyBar"><div><b id="rbWho"></b><div id="rbText"></div></div><button type="button" id="rbX" aria-label="Отменить ответ">✕</button></div>
     <form class="form" id="form">
-      <input id="text" placeholder="Напишите сообщение" autocomplete="off" aria-label="Сообщение">
+      <input id="text" data-ip="msg" placeholder="Напишите сообщение" autocomplete="off" aria-label="Сообщение">
       <button class="send" aria-label="Отправить"><svg viewBox="0 0 24 24"><path d="M2 21 23 12 2 3v7l15 2-15 2z"/></svg></button>
     </form>
   </section>
 </div>
 
+<div class="call" id="call" role="dialog" aria-label="Звонок"><video id="rv" autoplay playsinline></video><video id="lv" autoplay playsinline muted></video><div class="cbox"><div class="ava cav" id="cAva"></div><div class="cn" id="cName"></div><div class="cs" id="cStat"></div></div><div class="cbtn"><button type="button" class="cb" id="cMic" aria-label="Микрофон"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="cb" id="cCam" aria-label="Камера"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 6-3v10l-6-3z"/></svg></button><button type="button" class="cb red" id="cEnd" aria-label="Завершить"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button><button type="button" class="cb green hide" id="cAcc" aria-label="Принять"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button></div></div>
 <script src="app.js"></script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 </body>

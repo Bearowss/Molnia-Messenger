@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Molnia Messenger — установка на iPhone</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffd21f">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#eef1f5;--card:#fff;--ink:#14171c;--mut:#5b6572;--acc:#ffd21f;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#10141a;--card:#1a2029;--ink:#f1f3f6;--mut:#9aa5b3}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+main{max-width:480px;margin:0 auto;padding:32px 0}
+.logo{width:84px;height:84px;border-radius:20px;display:block;margin:0 auto 16px}
+h1{text-align:center;margin:0 0 4px;font-size:28px}
+.sub{text-align:center;color:var(--mut);margin:0 0 24px}
+.card{background:var(--card);border-radius:18px;padding:18px 20px;margin-bottom:14px}
+h2{font-size:18px;margin:0 0 10px}
+ol{margin:0;padding-left:22px}li{margin:8px 0}
+.warn{background:#fff3cd;color:#5c4400;border-radius:12px;padding:10px 14px;margin-bottom:14px;display:none}
+.go{display:block;text-align:center;background:var(--acc);color:#14171c;font-weight:700;text-decoration:none;border-radius:14px;padding:14px;margin-top:8px}
+.m{color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<img class="logo" src="icon-192.png" alt="">
+<h1>Molnia Messenger</h1>
+<p class="sub">Мессенджер для друзей. Устанавливается на iPhone без App Store.</p>
+<div class="warn" id="warn">Откройте эту страницу в <b>Safari</b> — только там на iPhone есть кнопка «На экран Домой».</div>
+<div class="card">
+<h2>Установка на iPhone</h2>
+<ol>
+<li>Откройте эту страницу в <b>Safari</b>.</li>
+<li>Нажмите кнопку <b>«Поделиться»</b> (квадрат со стрелкой вверх) внизу экрана.</li>
+<li>Прокрутите меню и выберите <b>«На экран “Домой”»</b>.</li>
+<li>Нажмите <b>«Добавить»</b>. Иконка Molnia появится среди приложений.</li>
+<li>Запускайте Molnia с иконки — приложение откроется на весь экран.</li>
+</ol>
+</div>
+<div class="card">
+<h2>Android</h2>
+<p style="margin:0">В Chrome: меню ⋮ → <b>«Установить приложение»</b>.</p>
+</div>
+<a class="go" href="./">Открыть Molnia</a>
+<p class="m" style="text-align:center;margin-top:16px">Отправьте друзьям ссылку на эту страницу — пусть установят и создадут аккаунт (имя и пароль).</p>
+</main>
+<script>
+var ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua),safari=ios&&!/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+if(ios&&!safari)document.getElementById('warn').style.display='block';
+if(navigator.standalone)location.replace('./');
+</script>
+</body>
+</html>

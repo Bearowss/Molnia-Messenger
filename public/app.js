@@ -18,7 +18,7 @@ function logout(){save('molnia.token',null);location.reload()}
 function thread(id){return id==='notes'?notes:msgs.filter(function(m){return m.from===id||m.to===id})}
 function lastTs(id){var t=thread(id);return t.length?t[t.length-1].ts:0}
 function chatList(){
- var l=Object.keys(contacts).map(function(id){var c=contacts[id];return{id:id,name:c.name,sub:'+'+c.phone,color:colorOf(id),avatar:c.avatar}});
+ var l=Object.keys(contacts).map(function(id){var c=contacts[id];return{id:id,name:c.name,sub:'ID '+c.uid,color:colorOf(id),avatar:c.avatar}});
  l.sort(function(a,b){return lastTs(b.id)-lastTs(a.id)});
  return [{id:'notes',name:'Заметки',sub:'видно только вам',color:'#2a9d8f'}].concat(l)}
 function paintAva(n,c){n.style.background=c.avatar?'url('+c.avatar+') center/cover':c.color;n.textContent=c.avatar?'':initials(c.name)}
@@ -31,7 +31,7 @@ function renderList(){
   var m=el('div','meta'),r=el('div','t');r.appendChild(el('b',null,c.name));if(last)r.appendChild(el('span',null,time(last.ts)));m.appendChild(r);
   var row=el('div','t');row.appendChild(el('p',null,last?((last.from===me.id?'Вы: ':'')+last.text):'Нет сообщений'));
   if(unread[c.id])row.appendChild(el('span','badge',unread[c.id]));
-  m.appendChild(row);b.appendChild(a);b.appendChild(m);b.onclick=function(){open(c.id)};box.appendChild(b)})}
+  m.appendChild(row);b.appendChild(a);b.appendChild(m);b.onclick=function(){open(c.id)};box.appendChild(b)});renderFound(box)}
 function setReply(r){replyTo=r;$('replyBar').classList.toggle('hide',!r);if(r){$('rbWho').textContent=r.from;$('rbText').textContent=r.text;$('text').focus()}}
 function nameOf(id){return id===me.id?me.name:(contacts[id]?contacts[id].name:'?')}
 function bubble(msg,last){
@@ -50,11 +50,11 @@ function renderMsgs(){
 function open(id){
  current=id;unread[id]=0;setReply(null);
  var c=chatList().filter(function(x){return x.id===id})[0];
- $('hName').textContent=c.name;$('hSub').textContent=c.sub;paintAva($('hAva'),c);
+ $('hName').textContent=c.name;$('hSub').textContent=sub(c);paintAva($('hAva'),c);$('callA').parentNode.classList.toggle('hide',id==='notes');
  $('app').dataset.view='chat';renderList();renderMsgs();
  if(window.matchMedia('(min-width:721px)').matches)$('text').focus()}
 function addMsg(m){
- if(msgs.some(function(x){return x.id===m.id}))return;msgs.push(m);
+ if(msgs.some(function(x){return x.id===m.id}))return;msgs.push(m);if(m.from!==me.id)notify(m);
  var o=m.from===me.id?m.to:m.from;
  if(o===current)renderMsgs();else if(m.from!==me.id)unread[o]=(unread[o]||0)+1;
  renderList()}
@@ -63,9 +63,10 @@ $('form').onsubmit=function(e){
  if(current==='notes'){notes.push({id:'n'+Date.now(),from:me.id,text:v,ts:Date.now(),reply:r||undefined});save('molnia.notes',notes.slice(-200));renderMsgs();renderList();return}
  api('/api/send',{body:{to:current,text:v,reply:r}}).then(addMsg).catch(function(){alert('Не удалось отправить. Проверьте соединение.');$('text').value=v})};
 $('back').onclick=function(){$('app').dataset.view='list';current=null;renderList()};
-$('search').oninput=renderList;$('rbX').onclick=function(){setReply(null)};
-function paintMe(){[$('brandPic'),$('setPic')].forEach(function(n){n.style.backgroundImage=me.avatar?'url('+me.avatar+')':'';n.textContent=me.avatar?'':initials(me.name)});$('meName').textContent=me.name;$('setName').value=me.name}
-function setTab(t){var s=t==='settings';$('list').classList.toggle('hide',s);$('searchBox').classList.toggle('hide',s);$('settings').classList.toggle('hide',!s);
+$('search').oninput=function(){renderList();clearTimeout(st);var q=this.value.trim();if(q.length<2&&!/^\d+$/.test(q)){found=[];renderList();return}
+ st=setTimeout(function(){api('/api/search?q='+encodeURIComponent(q)).then(function(r){found=r.filter(function(u){return !contacts[u.id]});renderList()}).catch(function(){})},250)};$('rbX').onclick=function(){setReply(null)};
+function paintMe(){[$('brandPic'),$('setPic')].forEach(function(n){n.style.backgroundImage=me.avatar?'url('+me.avatar+')':'';n.textContent=me.avatar?'':initials(me.name)});$('meName').textContent=me.name;$('setId').textContent=me.uid;$('setName').value=me.name}
+function setTab(t){var s=t==='settings';$('tabs').dataset.t=t;$('list').classList.toggle('hide',s);$('searchBox').classList.toggle('hide',s);$('settings').classList.toggle('hide',!s);
  $('tabChats').setAttribute('aria-selected',String(!s));$('tabSet').setAttribute('aria-selected',String(s))}
 $('tabChats').onclick=function(){setTab('chats')};$('tabSet').onclick=function(){setTab('settings')};$('brandPic').onclick=function(){setTab('settings')};
 $('avPick').onclick=function(){$('avFile').click()};
@@ -84,7 +85,7 @@ function applyTheme(t){var r=document.documentElement;if(t==='auto')r.removeAttr
  Array.prototype.forEach.call(document.querySelectorAll('.seg button'),function(b){b.setAttribute('aria-pressed',String(b.dataset.theme===t))})}
 Array.prototype.forEach.call(document.querySelectorAll('.seg button'),function(b){b.onclick=function(){save('molnia.theme',b.dataset.theme);applyTheme(b.dataset.theme)}});
 applyTheme(load('molnia.theme','auto'));
-$('addF').onclick=function(){
+$('addF').onclick=function(){$('search').focus();return;
  var p=window.prompt('Номер телефона друга (с кодом страны):','+7');if(!p)return;
  api('/api/contact',{body:{phone:p}}).then(function(c){contacts[c.id]=c;renderList();open(c.id)}).catch(function(e){alert(ERR[e.error]||'Ошибка')})};
 function loadState(){return api('/api/state').then(function(s){
@@ -94,18 +95,93 @@ function connect(){
  if(es)es.close();es=new EventSource('/api/events?token='+encodeURIComponent(token));var first=true;
  es.addEventListener('msg',function(e){var d=JSON.parse(e.data);d.users.forEach(function(u){if(u.id!==me.id)contacts[u.id]=u});addMsg(d.msg)});
  es.addEventListener('user',function(e){var u=JSON.parse(e.data);contacts[u.id]=u;renderList();if(current===u.id){$('hName').textContent=u.name;paintAva($('hAva'),{name:u.name,avatar:u.avatar,color:colorOf(u.id)});renderMsgs()}});
+ es.addEventListener('signal',onSignal);
  es.onopen=function(){if(!first)loadState();first=false}}
 function start(){
  $('login').classList.add('hide');
  loadState().then(function(){connect();if(window.matchMedia('(min-width:721px)').matches)open('notes')}).catch(function(){})}
-function lerr(e){$('loginMsg').textContent=ERR[e.error]||'Нет связи с сервером'}
-$('loginForm').onsubmit=function(e){
- e.preventDefault();$('loginMsg').textContent='';
- if($('codeRow').classList.contains('hide')){
-  phone=$('phoneIn').value;
-  api('/api/code',{body:{phone:phone}}).then(function(r){
-   $('codeRow').classList.remove('hide');$('loginBtn').textContent='Войти';$('codeIn').focus();
-   $('loginMsg').textContent=r.demo?'Демо-режим: SMS не подключены. Ваш код: '+r.demo:'Код отправлен по SMS.'}).catch(lerr)
- }else api('/api/verify',{body:{phone:phone,code:$('codeIn').value,name:$('nameIn').value}}).then(function(r){token=r.token;save('molnia.token',token);start()}).catch(lerr)};
+var mode='login';
+ERR.bad_login='Неверный ID или пароль';ERR.bad_pass='Пароль — минимум 6 символов';ERR.bad_name='Введите имя или ник';ERR.too_many='Слишком много попыток, подождите 10 минут';
+function setMode(m){mode=m;$('regRow').classList.toggle('hide',m!=='reg');$('idRow').classList.toggle('hide',m==='reg');
+ $('loginBtn').textContent=m==='reg'?'Создать аккаунт':'Войти';$('modeBtn').textContent=m==='reg'?'Уже есть аккаунт? Войти':'Нет аккаунта? Создать';
+ $('loginHint').textContent=m==='reg'?'Придумайте имя и пароль — ID вам выдадут сами.':'Войдите по ID и паролю.';$('loginMsg').textContent='';$('passIn').autocomplete=m==='reg'?'new-password':'current-password'}
+$('modeBtn').onclick=function(e){e.preventDefault();setMode(mode==='reg'?'login':'reg')};
+function lerr(e){$('loginMsg').textContent=ERR[e&&e.error]||'Нет связи с сервером'}
+$('loginForm').onsubmit=function(e){e.preventDefault();$('loginMsg').textContent='';var pw=$('passIn').value;
+ (mode==='reg'?api('/api/register',{body:{name:$('nameIn').value,password:pw}}):api('/api/login',{body:{uid:$('idIn').value,password:pw}}))
+ .then(function(r){token=r.token;save('molnia.token',token);save('molnia.has',true);if(mode==='reg')alert('Ваш ID: '+r.user.uid+'\nЗапишите его — он нужен для входа.');start()}).catch(lerr)};
+setMode(load('molnia.has',false)?'login':'reg');
+var found=[],st=null;
+function renderFound(box){if(!found.length)return;box.appendChild(el('p','hint','Найдено в Molnia'));
+ found.forEach(function(u){var b=el('button','chat'),a=el('div','ava');paintAva(a,{name:u.name,avatar:u.avatar,color:colorOf(u.id)});
+  var m=el('div','meta'),r=el('div','t'),p=el('div','t');r.appendChild(el('b',null,u.name));p.appendChild(el('p',null,'ID '+u.uid));m.appendChild(r);m.appendChild(p);b.appendChild(a);b.appendChild(m);
+  b.onclick=function(){api('/api/contact',{body:{uid:u.uid}}).then(function(c){contacts[c.id]=c;$('search').value='';found=[];renderList();open(c.id)}).catch(function(e){alert(ERR[e.error]||'Ошибка')})};box.appendChild(b)})}
+$('search').dataset.ru='Поиск по имени или ID';
+$('copyId').onclick=function(){try{navigator.clipboard.writeText(me.uid)}catch(e){}this.textContent='Скопировано';var b=this;setTimeout(function(){b.textContent='Копировать'},1500)};
+
+var CFG={iceServers:[{urls:'stun:stun.l.google.com:19302'}]},pc=null,ls=null,peer=null,ck='audio',inc=null,cand=[],tmr=null,live=false,busy=false;
+function sig(t,d,to){return api('/api/signal',{body:{to:to||peer,type:t,data:d}}).catch(function(){})}
+function cui(on,st){$('call').classList.toggle('show',on);if(st!=null)$('cStat').textContent=st}
+function cpaint(u){paintAva($('cAva'),{name:u.name,avatar:u.avatar,color:colorOf(u.id)});$('cName').textContent=u.name}
+function media(k){if(!navigator.mediaDevices)return Promise.reject();return navigator.mediaDevices.getUserMedia({audio:true,video:k==='video'})}
+function setLocal(s){ls=s;$('lv').srcObject=s;$('cCam').classList.toggle('hide',ck!=='video');$('cMic').classList.remove('off');$('cCam').classList.remove('off')}
+function flush(){cand.splice(0).forEach(function(c){pc.addIceCandidate(c).catch(function(){})})}
+function mkpc(){pc=new RTCPeerConnection(CFG);
+ pc.onicecandidate=function(e){if(e.candidate)sig('ice',e.candidate)};
+ pc.ontrack=function(e){$('rv').srcObject=e.streams[0]};
+ pc.onconnectionstatechange=function(){if(pc&&pc.connectionState==='connected')go();else if(pc&&pc.connectionState==='failed')stop('Не удалось соединиться',true)};
+ ls.getTracks().forEach(function(t){pc.addTrack(t,ls)})}
+function go(){if(live)return;live=true;$('call').classList.add('live');var t0=Date.now();
+ tmr=setInterval(function(){var s=Math.floor((Date.now()-t0)/1000);$('cStat').textContent=('0'+Math.floor(s/60)).slice(-2)+':'+('0'+s%60).slice(-2)},500);$('cStat').textContent='00:00'}
+function stop(msg,send){if(send&&peer)sig('end',{});clearInterval(tmr);live=false;busy=false;
+ if(pc){pc.close();pc=null}if(ls){ls.getTracks().forEach(function(t){t.stop()});ls=null}
+ $('rv').srcObject=null;$('lv').srcObject=null;inc=null;cand=[];peer=null;$('call').classList.remove('live');
+ if(msg){$('cStat').textContent=msg;setTimeout(function(){if(!busy)cui(false)},1300)}else cui(false)}
+function startCall(k){
+ if(!current||current==='notes'||busy)return;busy=true;peer=current;ck=k;$('call').classList.toggle('vid',k==='video');
+ cpaint(contacts[peer]);$('cAcc').classList.add('hide');cui(true,'Вызов…');
+ if(window.DEMO_CALLS){media(k).then(setLocal).catch(function(){});setTimeout(function(){if(busy)go()},2200);return}
+ media(k).then(function(s){setLocal(s);mkpc();return pc.createOffer()}).then(function(o){return pc.setLocalDescription(o)})
+ .then(function(){return sig('offer',{sdp:pc.localDescription,kind:k})}).catch(function(){alert('Нет доступа к микрофону или камере');stop(null,false)})}
+function onSignal(e){var d=JSON.parse(e.data),f=d.from,t=d.type;
+ if(t==='offer'){if(busy){sig('end',{},f.id);return}
+  busy=true;peer=f.id;ck=d.data.kind;inc=d.data;contacts[f.id]=contacts[f.id]||f;$('call').classList.toggle('vid',ck==='video');
+  cpaint(f);$('cAcc').classList.remove('hide');$('cCam').classList.add('hide');cui(true,ck==='video'?'Входящий видеозвонок':'Входящий звонок');return}
+ if(f.id!==peer)return;
+ if(t==='answer'&&pc)pc.setRemoteDescription(d.data.sdp).then(flush).catch(function(){});
+ else if(t==='ice'){if(pc&&pc.remoteDescription)pc.addIceCandidate(d.data).catch(function(){});else cand.push(d.data)}
+ else if(t==='end')stop(live?'Звонок завершён':'Звонок отклонён',false)}
+$('cAcc').onclick=function(){if(!inc)return;var o=inc;$('cAcc').classList.add('hide');$('cStat').textContent='Соединение…';
+ media(ck).then(function(s){setLocal(s);mkpc();return pc.setRemoteDescription(o.sdp)}).then(function(){flush();return pc.createAnswer()})
+ .then(function(a){return pc.setLocalDescription(a)}).then(function(){inc=null;return sig('answer',{sdp:pc.localDescription})})
+ .catch(function(){alert('Нет доступа к микрофону или камере');stop(null,true)})};
+$('cEnd').onclick=function(){stop(live?'Звонок завершён':'Отменено',true)};
+function tgl(btn,kindTrack){return function(){if(!ls)return;var t=ls[kindTrack]()[0];if(t){t.enabled=!t.enabled;btn.classList.toggle('off',!t.enabled)}}}
+$('cMic').onclick=tgl($('cMic'),'getAudioTracks');$('cCam').onclick=tgl($('cCam'),'getVideoTracks');
+$('callA').onclick=function(){startCall('audio')};$('callV').onclick=function(){startCall('video')};
+var S=load('molnia.s',{notif:false,sound:true,vib:true,prev:true,hidePhone:false,ticks:true,anim:true,fs:'m',accent:'yellow',lang:'ru'});
+var ACC={yellow:['#ffd21f','#14202b'],blue:['#3390ec','#ffffff'],green:['#34c759','#0b2a14'],pink:['#ff5fa2','#3a0720'],violet:['#8b6cf0','#ffffff']};
+var EN={tab_chats:'Chats',tab_set:'Settings',set_title:'Settings',g_profile:'Profile',your_name:'Your name',pick:'Choose photo',delph:'Remove photo',g_look:'Appearance and themes',theme:'Theme',auto:'Auto',light:'Light',dark:'Dark',accent:'Accent color',text_size:'Text size',small:'Small',medium:'Medium',large:'Large',anim:'Animations',g_notif:'Notifications and sounds',n_notif:'Notifications',n_sound:'Message sound',n_vib:'Vibration',n_prev:'Show text in notifications',g_priv:'Privacy',p_phone:'Hide phone number in chats',p_ticks:'Show delivery ticks',g_lang:'Language',g_data:'Data and account',clear:'Clear message history',logout:'Sign out',search:'Search by name or ID',msg:'Message',newmsg:'New message',denied:'Notifications are blocked in the browser settings.'};
+function T(k){return S.lang==='en'&&EN[k]?EN[k]:(RU[k]||k)}
+var RU={newmsg:'Новое сообщение',denied:'Уведомления заблокированы в настройках браузера.'};
+function applyLang(){Array.prototype.forEach.call(document.querySelectorAll('[data-i]'),function(e){if(!e.dataset.ru)e.dataset.ru=e.textContent;e.textContent=S.lang==='en'?(EN[e.dataset.i]||e.dataset.ru):e.dataset.ru});
+ Array.prototype.forEach.call(document.querySelectorAll('[data-ip]'),function(e){if(!e.dataset.ru)e.dataset.ru=e.placeholder;e.placeholder=S.lang==='en'?(EN[e.dataset.ip]||e.dataset.ru):e.dataset.ru});document.documentElement.lang=S.lang}
+function applyS(){var r=document.documentElement,a=ACC[S.accent]||ACC.yellow;
+ r.style.setProperty('--acc',a[0]);r.style.setProperty('--out',a[0]);r.style.setProperty('--b1',a[0]);r.style.setProperty('--acc-ink',a[1]);
+ r.style.setProperty('--fs',{s:'14px',m:'16px',l:'18px'}[S.fs]||'16px');r.dataset.anim=S.anim?'on':'off';r.dataset.ticks=S.ticks?'on':'off';
+ if(current&&me)$('hSub').textContent=sub(chatList().filter(function(x){return x.id===current})[0]);applyLang()}
+function sub(c){return S.hidePhone&&c.id!=='notes'?'':c.sub}
+function beep(){try{var C=window.AudioContext||window.webkitAudioContext,c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;
+ g.gain.setValueAtTime(.001,c.currentTime);g.gain.exponentialRampToValueAtTime(.2,c.currentTime+.02);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.35);o.start();o.stop(c.currentTime+.36)}catch(e){}}
+function notify(m){if(S.sound)beep();if(S.vib&&navigator.vibrate)navigator.vibrate(60);
+ if(S.notif&&document.hidden&&window.Notification&&Notification.permission==='granted'){var u=contacts[m.from];try{new Notification(u?u.name:'Molnia',{body:S.prev?m.text:T('newmsg'),icon:'icon-192.png'})}catch(e){}}}
+Array.prototype.forEach.call(document.querySelectorAll('[data-sk]'),function(g){var k=g.dataset.sk;
+ function mark(){Array.prototype.forEach.call(g.children,function(b){b.setAttribute('aria-pressed',String(b.dataset.v===String(S[k])))})}
+ mark();Array.prototype.forEach.call(g.children,function(b){b.onclick=function(){S[k]=b.dataset.v;save('molnia.s',S);applyS();mark()}})});
+Array.prototype.forEach.call(document.querySelectorAll('input[data-k]'),function(i){var k=i.dataset.k;i.checked=!!S[k];
+ i.onchange=function(){S[k]=i.checked;save('molnia.s',S);
+  if(k==='notif'&&i.checked&&window.Notification&&Notification.permission!=='granted')Notification.requestPermission().then(function(p){if(p!=='granted'){i.checked=false;S.notif=false;save('molnia.s',S);alert(T('denied'))}});
+  applyS()}});
+applyS();
 if(token)start();
 })();
