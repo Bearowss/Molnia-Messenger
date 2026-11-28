@@ -210,6 +210,23 @@ html,body{overflow-x:hidden;max-width:100%}
 .m{overflow-wrap:anywhere;word-break:break-word}
 @media (max-width:720px){.app{grid-template-columns:minmax(0,1fr)}}
 </style>
+<style>
+.logo{background:var(--acc)}.logo svg{fill:var(--acc-ink)}
+.who{font-size:13px;font-weight:700;margin-bottom:2px}
+.m.mc{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:2px}
+.circle{position:relative;width:200px;height:200px;border-radius:50%;overflow:hidden;cursor:pointer;background:rgba(0,0,0,.3);box-shadow:0 0 0 3px var(--acc)}
+.circle video{width:100%;height:100%;object-fit:cover}
+.cdur{position:absolute;left:12px;bottom:12px;padding:2px 8px;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;font-size:12px}
+.modal,.rec{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(10,15,25,.45);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);animation:fadeUp .25s both}
+.mbox{width:min(92vw,380px);max-height:80vh;display:grid;gap:12px;padding:18px;border-radius:22px;background:var(--glass);border:1px solid rgba(255,255,255,.3);box-shadow:0 20px 60px rgba(0,0,0,.3);color:var(--ink)}
+.mbox h3{margin:0}.mlist{display:grid;gap:4px;overflow:auto;max-height:44vh}.mlist input[type=text],.mlist input:not([type]){padding:12px;border-radius:12px;border:0;background:var(--fld);color:var(--ink);font:inherit}
+.mlist .row{display:flex;justify-content:space-between;align-items:center;padding:8px 2px;color:var(--ink)}
+.mrow{display:flex;gap:10px;justify-content:flex-end}.mok{background:var(--acc);color:var(--acc-ink)}
+.rec{display:none;grid-template-rows:1fr auto auto;justify-items:center;align-content:center;color:#fff}.rec.show{display:grid}
+.rcirc{width:min(72vw,300px);aspect-ratio:1;border-radius:50%;overflow:hidden;align-self:end;box-shadow:0 0 0 4px var(--acc),0 0 40px rgba(0,0,0,.4)}
+.rcirc video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.rt{margin:16px 0;font-size:22px;font-weight:700}.rbtn{display:flex;gap:28px;padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+</style>
 </head>
 <body>
 
@@ -232,7 +249,8 @@ html,body{overflow-x:hidden;max-width:100%}
     <div class="brand">
       <div class="logo"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg></div>
       <div><b>Molnia</b><small id="meName"></small></div>
-      <button type="button" class="btn" id="addF" style="margin-left:auto;padding:4px 12px" aria-label="Добавить друга">＋</button>
+      <button type="button" class="btn" id="newGroup" style="margin-left:auto;padding:4px 10px" aria-label="Новая группа"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M16 11a3 3 0 1 0 0-6M17 14a5 5 0 0 1 4 6"/></svg></button>
+      <button type="button" class="btn" id="addF" style="margin-left:6px;padding:4px 12px" aria-label="Добавить друга">＋</button>
       <div class="pic sm" id="brandPic" style="margin-left:8px" role="button" tabindex="0" aria-label="Профиль"></div>
     </div>
     <div class="search" id="searchBox"><input id="search" data-ip="search" type="search" placeholder="Поиск" aria-label="Поиск по чатам"></div>
@@ -264,12 +282,13 @@ html,body{overflow-x:hidden;max-width:100%}
     <div class="replybar hide" id="replyBar"><div><b id="rbWho"></b><div id="rbText"></div></div><button type="button" id="rbX" aria-label="Отменить ответ">✕</button></div>
     <form class="form" id="form">
       <input id="text" data-ip="msg" placeholder="Напишите сообщение" autocomplete="off" aria-label="Сообщение">
-      <button class="send" aria-label="Отправить"><svg viewBox="0 0 24 24"><path d="M2 21 23 12 2 3v7l15 2-15 2z"/></svg></button>
+      <button type="button" class="ic" id="circBtn" aria-label="Видеосообщение"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg></button><button class="send" aria-label="Отправить"><svg viewBox="0 0 24 24"><path d="M2 21 23 12 2 3v7l15 2-15 2z"/></svg></button>
     </form>
   </section>
 </div>
 
 <div class="call" id="call" role="dialog" aria-label="Звонок"><video id="rv" autoplay playsinline></video><video id="lv" autoplay playsinline muted></video><div class="cbox"><div class="ava cav" id="cAva"></div><div class="cn" id="cName"></div><div class="cs" id="cStat"></div></div><div class="cbtn"><button type="button" class="cb" id="cMic" aria-label="Микрофон"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="cb" id="cCam" aria-label="Камера"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 6-3v10l-6-3z"/></svg></button><button type="button" class="cb red" id="cEnd" aria-label="Завершить"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button><button type="button" class="cb green hide" id="cAcc" aria-label="Принять"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button></div></div>
+<div class="rec" id="rec"><div class="rcirc"><video id="rvid" autoplay playsinline muted></video></div><div class="rt" id="rt">0:00</div><div class="rbtn"><button type="button" class="cb" id="rCancel" aria-label="Отмена"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button type="button" class="cb green" id="rSend" aria-label="Отправить"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></button></div></div>
 <script src="app.js"></script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 </body>

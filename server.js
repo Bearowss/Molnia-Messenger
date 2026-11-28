@@ -1,13 +1,15 @@
 // Molnia Messenger — сервер без зависимостей (Node 18+). Запуск: node server.js
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
-const PORT=process.env.PORT||3000,DB=path.join(__dirname,'data.json'),PUB=path.join(__dirname,'public');
+const PORT=process.env.PORT||3000,DB=path.join(__dirname,'data.json'),PUB=path.join(__dirname,'public'),MEDIA=path.join(__dirname,'media');try{fs.mkdirSync(MEDIA,{recursive:true})}catch(e){}
 let db={users:{},tokens:{},messages:[]};try{db=JSON.parse(fs.readFileSync(DB,'utf8'))}catch(e){}
+db.groups=db.groups||{};
 let timer;const save=()=>{clearTimeout(timer);timer=setTimeout(()=>fs.writeFile(DB,JSON.stringify(db),()=>{}),300)};
 const streams={},tries={};
-const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.png':'image/png','.webmanifest':'application/manifest+json'};
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.png':'image/png','.webm':'video/webm','.mp4':'video/mp4','.webmanifest':'application/manifest+json'};
+const gpub=g=>({id:g.id,name:g.name,owner:g.owner,members:g.members});
 const pub=u=>u&&{id:u.id,uid:u.uid,name:u.name,avatar:u.avatar||null};
 const send=(res,c,o)=>{res.writeHead(c,{'Content-Type':'application/json'});res.end(JSON.stringify(o))};
-const body=req=>new Promise(r=>{let b='';req.on('data',c=>{b+=c;if(b.length>3e5)req.destroy()});req.on('end',()=>{try{r(JSON.parse(b||'{}'))}catch(e){r({})}})});
+const body=(req,max=3e5)=>new Promise(r=>{let b='';req.on('data',c=>{b+=c;if(b.length>max)req.destroy()});req.on('end',()=>{try{r(JSON.parse(b||'{}'))}catch(e){r({})}})});
 const emit=(uid,ev,d)=>(streams[uid]||[]).forEach(r=>r.write('event: '+ev+'\ndata: '+JSON.stringify(d)+'\n\n'));
 const link=(a,b)=>{a.contacts=a.contacts||[];if(!a.contacts.includes(b.id))a.contacts.push(b.id)};
 const hash=(pw,salt)=>crypto.scryptSync(pw,salt,32).toString('hex');
@@ -41,7 +43,9 @@ http.createServer(async(req,res)=>{
    req.on('close',()=>{clearInterval(ping);streams[me.id].delete(res)});return;
   }
   if(p==='/api/state')return send(res,200,{me:pub(me),contacts:(me.contacts||[]).map(i=>pub(db.users[i])).filter(Boolean),
-   messages:db.messages.filter(m=>m.from===me.id||m.to===me.id).slice(-1000)});
+   messages:db.messages.filter(m=>m.from===me.id||m.to===me.id||(m.group&&db.groups[m.to]&&db.groups[m.to].members.includes(me.id))).slice(-1000),
+   groups:Object.values(db.groups).filter(g=>g.members.includes(me.id)).map(gpub),
+   people:[...new Set(Object.values(db.groups).filter(g=>g.members.includes(me.id)).flatMap(g=>g.members))].filter(i=>i!==me.id).map(i=>pub(db.users[i])).filter(Boolean)});
   if(p==='/api/search'){
    const q=String(url.searchParams.get('q')||'').trim().toLowerCase().slice(0,30);if(!q)return send(res,200,[]);
    return send(res,200,Object.values(db.users).filter(u=>u.id!==me.id&&(u.uid===q||u.name.toLowerCase().includes(q))).slice(0,20).map(pub));
@@ -62,16 +66,33 @@ http.createServer(async(req,res)=>{
    const b=await body(req),to=db.users[b.to];if(!to||to.id===me.id)return send(res,400,{error:'bad'});
    emit(to.id,'signal',{from:pub(me),type:String(b.type).slice(0,12),data:b.data});return send(res,200,{ok:true});
   }
+  if(p==='/api/group'&&POST){
+   const b=await body(req),name=String(b.name||'').trim().slice(0,40),ms=[...new Set((Array.isArray(b.members)?b.members:[]).map(String))].filter(i=>db.users[i]&&i!==me.id).slice(0,200);
+   if(!name||!ms.length)return send(res,400,{error:'bad_group'});
+   const gid=crypto.randomBytes(6).toString('hex'),g=db.groups[gid]={id:gid,name,owner:me.id,members:[me.id,...ms]};save();
+   const d={group:gpub(g),users:g.members.map(i=>pub(db.users[i]))};g.members.forEach(i=>emit(i,'group',d));return send(res,200,d);
+  }
   if(p==='/api/send'&&POST){
-   const b=await body(req),to=db.users[b.to],text=String(b.text||'').trim().slice(0,2000);
-   if(!to||to.id===me.id||!text)return send(res,400,{error:'bad'});
-   const m={id:crypto.randomBytes(8).toString('hex'),from:me.id,to:to.id,text,ts:Date.now()};
+   const b=await body(req,9e6),text=String(b.text||'').trim().slice(0,2000),g=db.groups[b.to],to=g?null:db.users[b.to];
+   if((g&&!g.members.includes(me.id))||(!g&&(!to||to.id===me.id))||(!text&&!b.circle))return send(res,400,{error:'bad'});
+   const m={id:crypto.randomBytes(8).toString('hex'),from:me.id,to:b.to,text,ts:Date.now()};if(g)m.group=1;
+   const c=b.circle;
+   if(c){if(!['video/mp4','video/webm'].includes(c.mime)||typeof c.data!=='string'||c.data.length>8e6)return send(res,400,{error:'bad_media'});
+    const f=m.id+(c.mime==='video/mp4'?'.mp4':'.webm');fs.writeFileSync(path.join(MEDIA,f),Buffer.from(c.data,'base64'));
+    m.circle={url:'/media/'+f,dur:Math.min(60,Math.max(1,+c.dur||1)),mime:c.mime}}
    if(b.reply&&b.reply.text)m.reply={from:String(b.reply.from).slice(0,24),text:String(b.reply.text).slice(0,200)};
-   db.messages.push(m);link(me,to);link(to,me);save();
-   const ev={msg:m,users:[pub(me),pub(to)]};emit(to.id,'msg',ev);emit(me.id,'msg',ev);
+   db.messages.push(m);if(!g){link(me,to);link(to,me)}save();
+   const ev={msg:m,users:[pub(me),...(g?[]:[pub(to)])]};new Set(g?g.members:[me.id,to.id]).forEach(i=>emit(i,'msg',ev));
    return send(res,200,m);
   }
   return send(res,404,{error:'nf'});
+ }
+  if(p.startsWith('/media/')){
+  const f=path.join(MEDIA,path.basename(p));if(!fs.existsSync(f)){res.writeHead(404);return res.end()}
+  const st=fs.statSync(f),ct=MIME[path.extname(f)],r=/bytes=(\d*)-(\d*)/.exec(req.headers.range||'');
+  if(r){const a=r[1]?+r[1]:0;let e=r[2]?+r[2]:st.size-1;if(e>=st.size)e=st.size-1;
+   res.writeHead(206,{'Content-Type':ct,'Accept-Ranges':'bytes','Content-Range':'bytes '+a+'-'+e+'/'+st.size,'Content-Length':e-a+1});return fs.createReadStream(f,{start:a,end:e}).pipe(res)}
+  res.writeHead(200,{'Content-Type':ct,'Accept-Ranges':'bytes','Content-Length':st.size});return fs.createReadStream(f).pipe(res);
  }
  let f=path.normalize(path.join(PUB,p==='/'?'index.html':p));
  if(!f.startsWith(PUB)||!fs.existsSync(f)||fs.statSync(f).isDirectory()){res.writeHead(404);return res.end('Not found')}
