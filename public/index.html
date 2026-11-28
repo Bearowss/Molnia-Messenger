@@ -227,6 +227,31 @@ html,body{overflow-x:hidden;max-width:100%}
 .rcirc video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 .rt{margin:16px 0;font-size:22px;font-weight:700}.rbtn{display:flex;gap:28px;padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
 </style>
+<style>
+.form{align-items:center;gap:8px;padding:8px 10px}
+.form input#text{border-radius:22px}
+.ic.att{background:none}
+.form[data-empty="1"] .send{display:none}
+.form[data-empty="0"] #micBtn,.form[data-empty="0"] #circBtn{display:none}
+.m{max-width:min(78%,420px)}
+.m.mm{padding:4px}.mm video,.mm img{display:block;width:min(260px,100%);border-radius:14px}
+.msgs{background-image:radial-gradient(circle at 20% 25%,rgba(255,255,255,.28) 0 2px,transparent 3px),radial-gradient(circle at 70% 65%,rgba(255,255,255,.2) 0 2px,transparent 3px);background-size:90px 90px,130px 130px}
+.head .ava,.head .pic{width:42px;height:42px}#hName,#hAva{cursor:pointer}
+.voice{display:flex;align-items:center;gap:10px;min-width:210px}
+.vplay{width:42px;height:42px;border-radius:50%;border:0;background:var(--acc);color:var(--acc-ink);display:grid;place-items:center;cursor:pointer;flex:none}
+.m.me .vplay{background:var(--acc-ink);color:var(--acc)}
+.vbars{display:flex;align-items:center;gap:2px;height:30px;flex:1}.vbars i{flex:1;max-width:3px;border-radius:2px;background:currentColor;opacity:.3;height:var(--h)}.vbars i.on{opacity:1}
+.vdur{font-size:12px;opacity:.75;min-width:32px}
+.vrec{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:30;display:none;align-items:center;gap:12px;padding:10px 14px;border-radius:30px;background:var(--glass);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.3);color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);animation:fadeUp .25s both}
+.vrec.show{display:flex}.vrec .dot{width:12px;height:12px;border-radius:50%;background:#ff3b30;animation:blink 1s infinite}.vrec .vh{flex:1;opacity:.7}.vrec .cb{width:44px;height:44px}.vrec .cb svg{width:20px;height:20px}
+@keyframes blink{50%{opacity:.2}}
+#cWarn{color:#ffe0b0;min-height:20px;font-size:13px}
+.gi{display:grid;gap:10px;overflow:auto;max-height:56vh}.gav{width:84px;height:84px;margin:0 auto;font-size:32px;cursor:pointer}
+.gi input:not([type=checkbox]){padding:12px;border-radius:12px;border:0;background:var(--fld);color:var(--ink);font:inherit}
+.gm{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0;color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:40;padding:10px 16px;border-radius:20px;background:rgba(20,30,45,.9);color:#fff;animation:fadeUp .25s both}
+.search input{border-radius:22px;padding-left:16px}
+</style>
 </head>
 <body>
 
@@ -281,14 +306,15 @@ html,body{overflow-x:hidden;max-width:100%}
     <div class="typing" id="typing"></div>
     <div class="replybar hide" id="replyBar"><div><b id="rbWho"></b><div id="rbText"></div></div><button type="button" id="rbX" aria-label="Отменить ответ">✕</button></div>
     <form class="form" id="form">
-      <input id="text" data-ip="msg" placeholder="Напишите сообщение" autocomplete="off" aria-label="Сообщение">
-      <button type="button" class="ic" id="circBtn" aria-label="Видеосообщение"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg></button><button class="send" aria-label="Отправить"><svg viewBox="0 0 24 24"><path d="M2 21 23 12 2 3v7l15 2-15 2z"/></svg></button>
+      <button type="button" class="ic att" id="attBtn" aria-label="Прикрепить"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5l-8.5 8.5a5 5 0 0 1-7-7L14 4.5a3.5 3.5 0 0 1 5 5L10.5 18a2 2 0 0 1-3-3L15 7.5"/></svg></button><input type="file" id="attFile" accept="video/*,image/*" class="hide"><input id="text" data-ip="msg" placeholder="Напишите сообщение" autocomplete="off" aria-label="Сообщение">
+      <button type="button" class="ic" id="micBtn" aria-label="Голосовое сообщение"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="ic" id="circBtn" aria-label="Видеосообщение"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg></button><button class="send" aria-label="Отправить"><svg viewBox="0 0 24 24"><path d="M2 21 23 12 2 3v7l15 2-15 2z"/></svg></button>
     </form>
   </section>
 </div>
 
-<div class="call" id="call" role="dialog" aria-label="Звонок"><video id="rv" autoplay playsinline></video><video id="lv" autoplay playsinline muted></video><div class="cbox"><div class="ava cav" id="cAva"></div><div class="cn" id="cName"></div><div class="cs" id="cStat"></div></div><div class="cbtn"><button type="button" class="cb" id="cMic" aria-label="Микрофон"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="cb" id="cCam" aria-label="Камера"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 6-3v10l-6-3z"/></svg></button><button type="button" class="cb red" id="cEnd" aria-label="Завершить"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button><button type="button" class="cb green hide" id="cAcc" aria-label="Принять"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button></div></div>
+<div class="call" id="call" role="dialog" aria-label="Звонок"><video id="rv" autoplay playsinline></video><video id="lv" autoplay playsinline muted></video><audio id="ra" autoplay playsinline></audio><div class="cbox"><div class="ava cav" id="cAva"></div><div class="cn" id="cName"></div><div class="cs" id="cStat"></div><div class="cs" id="cWarn"></div></div><div class="cbtn"><button type="button" class="cb" id="cMic" aria-label="Микрофон"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="cb" id="cCam" aria-label="Камера"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 6-3v10l-6-3z"/></svg></button><button type="button" class="cb red" id="cEnd" aria-label="Завершить"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button><button type="button" class="cb green hide" id="cAcc" aria-label="Принять"><svg viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg></button></div></div>
 <div class="rec" id="rec"><div class="rcirc"><video id="rvid" autoplay playsinline muted></video></div><div class="rt" id="rt">0:00</div><div class="rbtn"><button type="button" class="cb" id="rCancel" aria-label="Отмена"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button type="button" class="cb green" id="rSend" aria-label="Отправить"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></button></div></div>
+<div class="vrec" id="vrec"><span class="dot"></span><b id="vt">0:00</b><span class="vh">Запись…</span><button type="button" class="cb" id="vCancel" aria-label="Отмена"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button type="button" class="cb green" id="vSend" aria-label="Отправить"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></button></div>
 <script src="app.js"></script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
 </body>

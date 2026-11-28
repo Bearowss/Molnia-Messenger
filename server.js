@@ -5,8 +5,9 @@ let db={users:{},tokens:{},messages:[]};try{db=JSON.parse(fs.readFileSync(DB,'ut
 db.groups=db.groups||{};
 let timer;const save=()=>{clearTimeout(timer);timer=setTimeout(()=>fs.writeFile(DB,JSON.stringify(db),()=>{}),300)};
 const streams={},tries={};
-const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.png':'image/png','.webm':'video/webm','.mp4':'video/mp4','.webmanifest':'application/manifest+json'};
-const gpub=g=>({id:g.id,name:g.name,owner:g.owner,members:g.members});
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.png':'image/png','.webm':'video/webm','.mp4':'video/mp4','.mov':'video/quicktime','.m4a':'audio/mp4','.weba':'audio/webm','.mp3':'audio/mpeg','.ogg':'audio/ogg','.jpg':'image/jpeg','.webp':'image/webp','.gif':'image/gif','.webmanifest':'application/manifest+json'};
+const gpub=g=>({id:g.id,name:g.name,owner:g.owner,members:g.members,avatar:g.avatar||null});
+const EXT={'video/mp4':'mp4','video/webm':'webm','video/quicktime':'mov','audio/mp4':'m4a','audio/webm':'weba','audio/mpeg':'mp3','audio/ogg':'ogg','image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'};
 const pub=u=>u&&{id:u.id,uid:u.uid,name:u.name,avatar:u.avatar||null};
 const send=(res,c,o)=>{res.writeHead(c,{'Content-Type':'application/json'});res.end(JSON.stringify(o))};
 const body=(req,max=3e5)=>new Promise(r=>{let b='';req.on('data',c=>{b+=c;if(b.length>max)req.destroy()});req.on('end',()=>{try{r(JSON.parse(b||'{}'))}catch(e){r({})}})});
@@ -66,6 +67,25 @@ http.createServer(async(req,res)=>{
    const b=await body(req),to=db.users[b.to];if(!to||to.id===me.id)return send(res,400,{error:'bad'});
    emit(to.id,'signal',{from:pub(me),type:String(b.type).slice(0,12),data:b.data});return send(res,200,{ok:true});
   }
+  if(p==='/api/upload'&&POST){
+   const mime=String(req.headers['content-type']||'').split(';')[0].trim(),ext=EXT[mime];if(!ext)return send(res,415,{error:'bad_media'});
+   const f=crypto.randomBytes(8).toString('hex')+'.'+ext,fp=path.join(MEDIA,f),ws=fs.createWriteStream(fp);let n=0,bad=false;
+   req.on('data',c=>{n+=c.length;if(n>30e6&&!bad){bad=true;ws.destroy();fs.unlink(fp,()=>{});send(res,413,{error:'too_big'});req.destroy()}});
+   req.pipe(ws);ws.on('finish',()=>{if(!bad)send(res,200,{url:'/media/'+f,mime,size:n})});return;
+  }
+  if(p==='/api/group'&&req.method==='PUT'){
+   const b=await body(req),g=db.groups[b.id];if(!g||g.owner!==me.id)return send(res,403,{error:'forbidden'});
+   if(typeof b.name==='string'&&b.name.trim())g.name=b.name.trim().slice(0,40);
+   if('avatar' in b){if(b.avatar===null)delete g.avatar;else if(typeof b.avatar==='string'&&b.avatar.startsWith('data:image/')&&b.avatar.length<80000)g.avatar=b.avatar}
+   const add=(Array.isArray(b.add)?b.add:[]).map(String).filter(i=>db.users[i]&&!g.members.includes(i)).slice(0,200);g.members.push(...add);
+   const rem=(Array.isArray(b.remove)?b.remove:[]).map(String).filter(i=>i!==g.owner&&g.members.includes(i));g.members=g.members.filter(i=>!rem.includes(i));save();
+   const d={group:gpub(g),users:g.members.map(i=>pub(db.users[i]))};g.members.forEach(i=>emit(i,'group',d));rem.forEach(i=>emit(i,'group',{group:gpub(g),left:true}));return send(res,200,d);
+  }
+  if(p==='/api/group/leave'&&POST){
+   const b=await body(req),g=db.groups[b.id];if(!g||!g.members.includes(me.id))return send(res,400,{error:'bad'});
+   g.members=g.members.filter(i=>i!==me.id);if(g.owner===me.id)g.owner=g.members[0];if(!g.members.length)delete db.groups[g.id];save();
+   const d={group:gpub(g),users:g.members.map(i=>pub(db.users[i]))};g.members.forEach(i=>emit(i,'group',d));emit(me.id,'group',{group:gpub(g),left:true});return send(res,200,{ok:true});
+  }
   if(p==='/api/group'&&POST){
    const b=await body(req),name=String(b.name||'').trim().slice(0,40),ms=[...new Set((Array.isArray(b.members)?b.members:[]).map(String))].filter(i=>db.users[i]&&i!==me.id).slice(0,200);
    if(!name||!ms.length)return send(res,400,{error:'bad_group'});
@@ -74,12 +94,14 @@ http.createServer(async(req,res)=>{
   }
   if(p==='/api/send'&&POST){
    const b=await body(req,9e6),text=String(b.text||'').trim().slice(0,2000),g=db.groups[b.to],to=g?null:db.users[b.to];
-   if((g&&!g.members.includes(me.id))||(!g&&(!to||to.id===me.id))||(!text&&!b.circle))return send(res,400,{error:'bad'});
+   if((g&&!g.members.includes(me.id))||(!g&&(!to||to.id===me.id))||(!text&&!b.circle&&!b.media))return send(res,400,{error:'bad'});
    const m={id:crypto.randomBytes(8).toString('hex'),from:me.id,to:b.to,text,ts:Date.now()};if(g)m.group=1;
    const c=b.circle;
    if(c){if(!['video/mp4','video/webm'].includes(c.mime)||typeof c.data!=='string'||c.data.length>8e6)return send(res,400,{error:'bad_media'});
     const f=m.id+(c.mime==='video/mp4'?'.mp4':'.webm');fs.writeFileSync(path.join(MEDIA,f),Buffer.from(c.data,'base64'));
     m.circle={url:'/media/'+f,dur:Math.min(60,Math.max(1,+c.dur||1)),mime:c.mime}}
+   else if(b.media){const u=String(b.media.url||'');if(!/^\/media\/[0-9a-f]{16}\.[a-z0-9]+$/.test(u)||!fs.existsSync(path.join(MEDIA,path.basename(u))))return send(res,400,{error:'bad_media'});
+    m.media={kind:['voice','video','image'].includes(b.media.kind)?b.media.kind:'video',url:u,mime:String(b.media.mime||'').slice(0,40),dur:Math.min(3600,Math.max(0,+b.media.dur||0)),name:String(b.media.name||'').slice(0,60),size:+b.media.size||0}}
    if(b.reply&&b.reply.text)m.reply={from:String(b.reply.from).slice(0,24),text:String(b.reply.text).slice(0,200)};
    db.messages.push(m);if(!g){link(me,to);link(to,me)}save();
    const ev={msg:m,users:[pub(me),...(g?[]:[pub(to)])]};new Set(g?g.members:[me.id,to.id]).forEach(i=>emit(i,'msg',ev));
